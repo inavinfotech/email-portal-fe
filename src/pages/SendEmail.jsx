@@ -97,42 +97,42 @@ const SendEmail = () => {
   };
 
   return (
-    <div className="max-w-4xl mx-auto space-y-8 animate-in fade-in duration-300">
+    <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-gray-900 tracking-tight">Send Email</h1>
-        <p className="text-sm text-gray-500 font-medium mt-1">
+        <h1 className="portal-h1">Send Email</h1>
+        <p className="portal-subtitle">
           Dispatch test emails via template or raw HTML with full CC and BCC recipient support
         </p>
       </div>
 
       {/* Mode Switcher */}
-      <div className="flex items-center space-x-2 bg-white p-1.5 rounded-2xl border border-gray-200 shadow-sm w-fit">
+      <div className="flex items-center gap-1.5 bg-[#F4F5F6] p-1 rounded-lg border border-[#EAECEF] w-fit">
         <button
           onClick={() => setMode("template")}
-          className={`px-4 py-2 rounded-xl text-xs font-semibold flex items-center space-x-2 transition-all ${
+          className={`px-3.5 py-1.5 rounded-md text-xs font-medium flex items-center gap-1.5 transition-colors ${
             mode === "template"
-              ? "bg-blue-600 text-white shadow-md shadow-blue-500/20"
+              ? "bg-[#141517] text-white"
               : "text-gray-600 hover:text-gray-900"
           }`}
         >
-          <FileCode2 className="w-4 h-4" />
+          <FileCode2 className="w-3.5 h-3.5" />
           <span>Templated Email</span>
         </button>
         <button
           onClick={() => setMode("raw")}
-          className={`px-4 py-2 rounded-xl text-xs font-semibold flex items-center space-x-2 transition-all ${
+          className={`px-3.5 py-1.5 rounded-md text-xs font-medium flex items-center gap-1.5 transition-colors ${
             mode === "raw"
-              ? "bg-blue-600 text-white shadow-md shadow-blue-500/20"
+              ? "bg-[#141517] text-white"
               : "text-gray-600 hover:text-gray-900"
           }`}
         >
-          <Code2 className="w-4 h-4" />
+          <Code2 className="w-3.5 h-3.5" />
           <span>Raw HTML Email</span>
         </button>
       </div>
 
       {/* Form Card */}
-      <form onSubmit={handleSend} className="bg-white border border-gray-100 p-6 rounded-2xl shadow-sm space-y-6">
+      <form onSubmit={handleSend} className="bg-white border border-[#EAECEF] p-6 rounded-xl space-y-6">
         <div className="space-y-4">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
             <div>
@@ -145,7 +145,7 @@ const SendEmail = () => {
                     <button
                       type="button"
                       onClick={() => setShowCc(true)}
-                      className="text-[11px] font-semibold text-blue-600 hover:text-blue-800 bg-blue-50 hover:bg-blue-100 px-2 py-0.5 rounded-md transition-colors flex items-center space-x-1"
+                      className="text-[11px] font-medium text-gray-700 hover:text-gray-900 bg-[#F4F5F6] border border-[#EAECEF] px-2 py-0.5 rounded-md transition-colors flex items-center space-x-1"
                     >
                       <Plus className="w-3 h-3" />
                       <span>CC</span>
@@ -155,7 +155,7 @@ const SendEmail = () => {
                     <button
                       type="button"
                       onClick={() => setShowBcc(true)}
-                      className="text-[11px] font-semibold text-blue-600 hover:text-blue-800 bg-blue-50 hover:bg-blue-100 px-2 py-0.5 rounded-md transition-colors flex items-center space-x-1"
+                      className="text-[11px] font-medium text-gray-700 hover:text-gray-900 bg-[#F4F5F6] border border-[#EAECEF] px-2 py-0.5 rounded-md transition-colors flex items-center space-x-1"
                     >
                       <Plus className="w-3 h-3" />
                       <span>BCC</span>
@@ -167,7 +167,7 @@ const SendEmail = () => {
                 type="email"
                 value={toEmail}
                 onChange={(e) => setToEmail(e.target.value)}
-                className="w-full px-4 py-2.5 bg-white border border-gray-200 rounded-xl text-xs text-gray-900 placeholder-gray-400 focus:ring-2 focus:ring-blue-500 focus:outline-none"
+                className="w-full px-4 py-2.5 bg-white border border-[#EAECEF] rounded-xl text-xs text-gray-900 placeholder-gray-400 focus:ring-2 focus:ring-blue-500 focus:outline-none"
                 placeholder="user@example.com"
                 required
               />
@@ -181,7 +181,7 @@ const SendEmail = () => {
                 type="text"
                 value={toName}
                 onChange={(e) => setToName(e.target.value)}
-                className="w-full px-4 py-2.5 bg-white border border-gray-200 rounded-xl text-xs text-gray-900 placeholder-gray-400 focus:ring-2 focus:ring-blue-500 focus:outline-none"
+                className="w-full px-4 py-2.5 bg-white border border-[#EAECEF] rounded-xl text-xs text-gray-900 placeholder-gray-400 focus:ring-2 focus:ring-blue-500 focus:outline-none"
                 placeholder="John Doe"
               />
             </div>
@@ -202,7 +202,7 @@ const SendEmail = () => {
                         setShowCc(false);
                         setCcEmail("");
                       }}
-                      className="text-[10px] text-gray-400 hover:text-rose-600 transition-colors flex items-center space-x-0.5"
+                      className="text-[11px] text-gray-400 hover:text-rose-600 transition-colors flex items-center space-x-0.5"
                     >
                       <X className="w-3 h-3" />
                       <span>Remove</span>
@@ -212,10 +212,10 @@ const SendEmail = () => {
                     type="text"
                     value={ccEmail}
                     onChange={(e) => setCcEmail(e.target.value)}
-                    className="w-full px-4 py-2.5 bg-white border border-gray-200 rounded-xl text-xs text-gray-900 placeholder-gray-400 focus:ring-2 focus:ring-blue-500 focus:outline-none"
+                    className="w-full px-4 py-2.5 bg-white border border-[#EAECEF] rounded-xl text-xs text-gray-900 placeholder-gray-400 focus:ring-2 focus:ring-blue-500 focus:outline-none"
                     placeholder="cc1@example.com, cc2@example.com"
                   />
-                  <span className="text-[10px] text-gray-400 mt-1 block">
+                  <span className="text-[11px] text-gray-400 mt-1 block">
                     Comma-separated email addresses
                   </span>
                 </div>
@@ -233,7 +233,7 @@ const SendEmail = () => {
                         setShowBcc(false);
                         setBccEmail("");
                       }}
-                      className="text-[10px] text-gray-400 hover:text-rose-600 transition-colors flex items-center space-x-0.5"
+                      className="text-[11px] text-gray-400 hover:text-rose-600 transition-colors flex items-center space-x-0.5"
                     >
                       <X className="w-3 h-3" />
                       <span>Remove</span>
@@ -243,10 +243,10 @@ const SendEmail = () => {
                     type="text"
                     value={bccEmail}
                     onChange={(e) => setBccEmail(e.target.value)}
-                    className="w-full px-4 py-2.5 bg-white border border-gray-200 rounded-xl text-xs text-gray-900 placeholder-gray-400 focus:ring-2 focus:ring-blue-500 focus:outline-none"
+                    className="w-full px-4 py-2.5 bg-white border border-[#EAECEF] rounded-xl text-xs text-gray-900 placeholder-gray-400 focus:ring-2 focus:ring-blue-500 focus:outline-none"
                     placeholder="bcc1@example.com, bcc2@example.com"
                   />
-                  <span className="text-[10px] text-gray-400 mt-1 block">
+                  <span className="text-[11px] text-gray-400 mt-1 block">
                     Hidden from other recipients (comma-separated)
                   </span>
                 </div>
@@ -264,7 +264,7 @@ const SendEmail = () => {
               <select
                 value={selectedSlug}
                 onChange={(e) => handleTemplateChange(e.target.value)}
-                className="w-full px-4 py-2.5 bg-white border border-gray-200 rounded-xl text-xs text-gray-900 focus:ring-2 focus:ring-blue-500 focus:outline-none font-medium"
+                className="w-full px-4 py-2.5 bg-white border border-[#EAECEF] rounded-xl text-xs text-gray-900 focus:ring-2 focus:ring-blue-500 focus:outline-none font-medium"
               >
                 {templates.map((t) => (
                   <option key={t.id} value={t.slug}>
@@ -275,8 +275,8 @@ const SendEmail = () => {
             </div>
 
             {selectedTemplate && selectedTemplate.variables?.length > 0 && (
-              <div className="bg-gray-50 border border-gray-200 p-4 rounded-xl space-y-3">
-                <span className="text-xs font-semibold text-blue-600 uppercase tracking-wider block">
+              <div className="bg-[#FAFAFA] border border-[#EAECEF] p-4 rounded-xl space-y-3">
+                <span className="text-xs font-semibold text-gray-800 uppercase tracking-wider block">
                   Template Key Values:
                 </span>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
@@ -287,7 +287,7 @@ const SendEmail = () => {
                         type="text"
                         value={variables[v] || ""}
                         onChange={(e) => setVariables({ ...variables, [v]: e.target.value })}
-                        className="w-full px-3 py-1.5 bg-white border border-gray-200 rounded-lg text-xs text-gray-900 focus:outline-none"
+                        className="w-full px-3 py-1.5 bg-white border border-[#EAECEF] rounded-lg text-xs text-gray-900 focus:outline-none"
                         required
                       />
                     </div>
@@ -306,7 +306,7 @@ const SendEmail = () => {
                 type="text"
                 value={subject}
                 onChange={(e) => setSubject(e.target.value)}
-                className="w-full px-4 py-2.5 bg-white border border-gray-200 rounded-xl text-xs text-gray-900 focus:ring-2 focus:ring-blue-500 focus:outline-none"
+                className="w-full px-4 py-2.5 bg-white border border-[#EAECEF] rounded-xl text-xs text-gray-900 focus:ring-2 focus:ring-blue-500 focus:outline-none"
                 placeholder="Important Notice"
                 required
               />
@@ -351,7 +351,7 @@ const SendEmail = () => {
         <button
           type="submit"
           disabled={sending}
-          className="w-full bg-blue-600 hover:bg-blue-700 text-white py-3 rounded-xl font-bold text-sm shadow-md shadow-blue-500/20 transition-all flex items-center justify-center space-x-2 disabled:opacity-50"
+          className="w-full bg-[#141517] hover:bg-zinc-800 text-white py-2.5 rounded-lg font-medium text-sm transition-colors flex items-center justify-center gap-2 disabled:opacity-50"
         >
           {sending ? (
             <span>Dispatching Email...</span>

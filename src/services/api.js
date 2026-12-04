@@ -11,7 +11,7 @@ const api = axios.create({
 
 api.interceptors.request.use(
   (config) => {
-    const token = localStorage.getItem('adminToken');
+    const token = localStorage.getItem('portal_token') || localStorage.getItem('adminToken');
     if (token) {
       config.headers.Authorization = `Bearer ${token}`;
     }
@@ -26,6 +26,7 @@ api.interceptors.response.use(
     if (error.response && error.response.status === 401) {
       if (!window.location.pathname.includes('/login')) {
         localStorage.removeItem('adminToken');
+        localStorage.removeItem('portal_token');
         window.location.href = '/email/login';
       }
     }
@@ -43,7 +44,13 @@ export const appsAPI = {
   get: (id) => api.get(`/apps/${id}`),
   create: (data) => api.post('/apps', data),
   update: (id, data) => api.patch(`/apps/${id}`, data),
+  regenerateSecret: (id) => api.post(`/apps/${id}/regenerate-secret`),
   delete: (id) => api.delete(`/apps/${id}`),
+};
+
+export const settingsAPI = {
+  get: () => api.get('/settings'),
+  update: (data) => api.put('/settings', data),
 };
 
 export const smtpAPI = {
@@ -85,6 +92,7 @@ export const otpAPI = {
 export const logsAPI = {
   list: (params) => api.get('/logs', { params }),
   stats: () => api.get('/logs/stats'),
+  summary: () => api.get('/logs/summary'),
 };
 
 export default api;

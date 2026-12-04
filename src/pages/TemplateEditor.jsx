@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import { templatesAPI } from "../services/api";
 import TemplateGuideModal from "../components/TemplateGuideModal";
+import { LoadingScreen } from "../shared";
 
 const TemplateEditor = () => {
   const { id } = useParams();
@@ -187,11 +188,7 @@ const TemplateEditor = () => {
   };
 
   if (loading) {
-    return (
-      <div className="flex h-64 items-center justify-center text-gray-400 gap-2 font-medium">
-        <Loader2 className="h-6 w-6 animate-spin text-blue-600" /> Loading Editor...
-      </div>
-    );
+    return <LoadingScreen label="Loading template editor" />;
   }
 
   return (
@@ -201,29 +198,29 @@ const TemplateEditor = () => {
         <div className="flex items-center space-x-3">
           <button
             onClick={() => navigate("/templates")}
-            className="p-2 rounded-xl bg-white border border-gray-200 text-gray-600 hover:bg-gray-50 transition-all shadow-sm"
+            className="p-2 rounded-lg bg-white border border-[#EAECEF] text-gray-600 hover:bg-gray-50 transition-colors"
           >
             <ArrowLeft className="w-5 h-5" />
           </button>
           <div>
-            <h1 className="text-xl font-bold text-gray-900 tracking-tight flex items-center space-x-2">
+            <h1 className="portal-h1 flex items-center gap-2">
               <span>{isNew ? "Create Template" : `Edit: ${name}`}</span>
               {isBuiltin && (
-                <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-gray-100 text-gray-600 border border-gray-200">
+                <span className="text-[11px] font-semibold uppercase px-2 py-0.5 rounded-md bg-gray-100 text-gray-600 border border-[#EAECEF]">
                   System Built-In
                 </span>
               )}
             </h1>
-            <p className="text-xs text-gray-500 font-medium">
+            <p className="portal-subtitle">
               Live code-based editor with real-time variables replacement
             </p>
           </div>
         </div>
 
-        <div className="flex items-center space-x-2.5">
+        <div className="flex items-center gap-2">
           <button
             onClick={() => setShowGuide(true)}
-            className="p-2.5 rounded-xl bg-white border border-gray-200 text-blue-600 hover:bg-blue-50 transition-all shadow-sm flex items-center space-x-1.5 text-xs font-semibold"
+            className="px-3 py-2 rounded-lg bg-white border border-[#EAECEF] text-gray-700 hover:bg-gray-50 transition-colors flex items-center gap-1.5 text-xs font-medium"
             title="Template Generation Guide"
           >
             <Info className="w-4 h-4" />
@@ -232,7 +229,7 @@ const TemplateEditor = () => {
           <button
             onClick={handleSave}
             disabled={saving}
-            className="bg-blue-600 hover:bg-blue-700 text-white px-5 py-2.5 rounded-xl font-semibold text-sm flex items-center space-x-2 shadow-md shadow-blue-500/20 transition-all disabled:opacity-50"
+            className="bg-[#141517] hover:bg-zinc-800 text-white px-4 py-2 rounded-lg font-medium text-sm flex items-center gap-1.5 transition-colors disabled:opacity-50"
           >
             <Save className="w-4 h-4" />
             <span>{saving ? "Saving..." : "Save Template"}</span>
@@ -259,7 +256,7 @@ const TemplateEditor = () => {
       {/* Main Split View */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
         {/* LEFT: Code & Config */}
-        <div className="space-y-5 bg-white border border-gray-100 p-6 rounded-2xl shadow-sm">
+        <div className="space-y-5 bg-white border border-[#EAECEF] p-5 rounded-xl">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
               <label className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1.5">
@@ -269,7 +266,7 @@ const TemplateEditor = () => {
                 type="text"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                className="w-full px-3.5 py-2.5 bg-white border border-gray-200 rounded-xl text-xs text-gray-900 focus:ring-2 focus:ring-blue-500 focus:outline-none"
+                className="w-full px-3.5 py-2.5 bg-white border border-[#EAECEF] rounded-xl text-xs text-gray-900 focus:ring-2 focus:ring-blue-500 focus:outline-none"
                 placeholder="e.g. OTP Verification"
                 required
               />
@@ -284,7 +281,7 @@ const TemplateEditor = () => {
                 value={slug}
                 disabled={!isNew}
                 onChange={(e) => setSlug(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, ""))}
-                className={`w-full px-3.5 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-xs text-blue-600 font-mono font-semibold focus:ring-2 focus:ring-blue-500 focus:outline-none ${
+                className={`w-full px-3.5 py-2.5 bg-gray-50 border border-[#EAECEF] rounded-xl text-xs text-blue-600 font-mono font-semibold focus:ring-2 focus:ring-blue-500 focus:outline-none ${
                   !isNew ? "cursor-not-allowed" : ""
                 }`}
                 placeholder="otp-verification"
@@ -302,7 +299,7 @@ const TemplateEditor = () => {
                 type="text"
                 value={subject}
                 onChange={handleSubjectChange}
-                className="w-full px-3.5 py-2.5 bg-white border border-gray-200 rounded-xl text-xs text-gray-900 focus:ring-2 focus:ring-blue-500 focus:outline-none"
+                className="w-full px-3.5 py-2.5 bg-white border border-[#EAECEF] rounded-xl text-xs text-gray-900 focus:ring-2 focus:ring-blue-500 focus:outline-none"
                 placeholder="Your OTP is {{otp_code}}"
                 required
               />
@@ -315,7 +312,7 @@ const TemplateEditor = () => {
               <select
                 value={category}
                 onChange={(e) => setCategory(e.target.value)}
-                className="w-full px-3.5 py-2.5 bg-white border border-gray-200 rounded-xl text-xs text-gray-900 focus:ring-2 focus:ring-blue-500 focus:outline-none"
+                className="w-full px-3.5 py-2.5 bg-white border border-[#EAECEF] rounded-xl text-xs text-gray-900 focus:ring-2 focus:ring-blue-500 focus:outline-none"
               >
                 <option value="otp">OTP</option>
                 <option value="transactional">Transactional</option>
@@ -334,17 +331,17 @@ const TemplateEditor = () => {
               <span className="text-[11px] text-gray-400 font-medium">Auto-detected from subject & HTML</span>
             </div>
 
-            <div className="flex flex-wrap items-center gap-2 p-3 bg-gray-50 border border-gray-200 rounded-xl min-h-[48px]">
+            <div className="flex flex-wrap items-center gap-2 p-3 bg-[#FAFAFA] border border-[#EAECEF] rounded-xl min-h-[48px]">
               {variables.map((v) => (
                 <span
                   key={v}
-                  className="inline-flex items-center space-x-1.5 px-2.5 py-1 rounded-lg bg-blue-50 border border-blue-200 text-blue-700 font-mono text-xs font-semibold"
+                  className="inline-flex items-center space-x-1.5 px-2.5 py-1 rounded-md bg-white border border-[#EAECEF] text-gray-800 font-mono text-xs font-medium"
                 >
                   <span>{`{{${v}}}`}</span>
                   <button
                     type="button"
                     onClick={() => removeVariable(v)}
-                    className="text-blue-500 hover:text-rose-600 transition-colors"
+                    className="text-gray-400 hover:text-rose-600 transition-colors"
                   >
                     <X className="w-3 h-3" />
                   </button>
@@ -373,7 +370,7 @@ const TemplateEditor = () => {
               value={htmlBody}
               onChange={handleHtmlChange}
               rows={14}
-              className="w-full p-4 bg-gray-900 border border-gray-800 rounded-xl text-xs font-mono text-blue-300 focus:ring-2 focus:ring-blue-500 focus:outline-none leading-relaxed"
+              className="w-full p-4 bg-[#141517] border border-zinc-800 rounded-xl text-xs font-mono text-zinc-200 focus:border-zinc-500 focus:outline-none leading-relaxed"
               placeholder="<html><body><h1>Hello {{user_name}}</h1></body></html>"
               required
             />
@@ -381,10 +378,10 @@ const TemplateEditor = () => {
         </div>
 
         {/* RIGHT: Live Preview */}
-        <div className="space-y-5 bg-white border border-gray-100 p-6 rounded-2xl shadow-sm sticky top-20">
-          <div className="flex items-center justify-between border-b border-gray-100 pb-3">
-            <h2 className="text-sm font-bold text-gray-900 flex items-center space-x-2">
-              <Eye className="w-4 h-4 text-blue-600" />
+        <div className="space-y-5 bg-white border border-[#EAECEF] p-5 rounded-xl sticky top-20">
+          <div className="flex items-center justify-between border-b border-[#EAECEF] pb-3">
+            <h2 className="text-sm font-semibold text-gray-900 flex items-center space-x-2">
+              <Eye className="w-4 h-4 text-gray-600" />
               <span>Live Rendered Preview</span>
             </h2>
             <span className="text-[11px] font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">
@@ -392,27 +389,27 @@ const TemplateEditor = () => {
             </span>
           </div>
 
-          <div className="bg-gray-50 border border-gray-200 rounded-xl p-3.5 text-xs text-gray-800">
-            <span className="text-gray-400 font-bold uppercase text-[10px] block mb-1">
+          <div className="bg-gray-50 border border-[#EAECEF] rounded-xl p-3.5 text-xs text-gray-800">
+            <span className="text-gray-400 font-bold uppercase text-[11px] block mb-1">
               Subject Preview:
             </span>
             <span className="font-semibold text-gray-900">{renderPreviewSubject()}</span>
           </div>
 
           {variables.length > 0 && (
-            <div className="bg-gray-50 border border-gray-200 p-3.5 rounded-xl space-y-2">
+            <div className="bg-gray-50 border border-[#EAECEF] p-3.5 rounded-xl space-y-2">
               <span className="text-[11px] font-semibold text-gray-500 uppercase tracking-wider block mb-2">
                 Simulate Key Values for Preview:
               </span>
               <div className="grid grid-cols-2 gap-2">
                 {variables.map((v) => (
                   <div key={v}>
-                    <label className="text-[10px] font-mono text-blue-600 font-bold block mb-0.5">{`{{${v}}}`}</label>
+                    <label className="text-[11px] font-mono text-gray-700 font-semibold block mb-0.5">{`{{${v}}}`}</label>
                     <input
                       type="text"
                       value={testVars[v] || ""}
                       onChange={(e) => setTestVars({ ...testVars, [v]: e.target.value })}
-                      className="w-full px-2.5 py-1 bg-white border border-gray-200 rounded text-xs text-gray-900 focus:outline-none"
+                      className="w-full px-2.5 py-1 bg-white border border-[#EAECEF] rounded text-xs text-gray-900 focus:outline-none"
                     />
                   </div>
                 ))}
@@ -420,7 +417,7 @@ const TemplateEditor = () => {
             </div>
           )}
 
-          <div className="border border-gray-200 rounded-xl overflow-hidden bg-white shadow-sm min-h-[350px]">
+          <div className="border border-[#EAECEF] rounded-xl overflow-hidden bg-white shadow-sm min-h-[350px]">
             <iframe
               title="HTML Email Live Preview"
               srcDoc={renderPreviewHtml()}
