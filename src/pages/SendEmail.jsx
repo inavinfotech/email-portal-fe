@@ -1,12 +1,15 @@
 import React, { useEffect, useState } from "react";
-import { Send, FileCode2, Code2, CheckCircle2, AlertCircle, Plus, X } from "lucide-react";
-import { templatesAPI, sendAPI } from "../services/api";
+import { Send, FileCode2, Code2, CheckCircle2, AlertCircle, Plus, X, Server } from "lucide-react";
+import { templatesAPI, sendAPI, smtpAPI } from "../services/api";
 
 const SendEmail = () => {
   const [mode, setMode] = useState("template");
   const [templates, setTemplates] = useState([]);
   const [selectedSlug, setSelectedSlug] = useState("");
   const [selectedTemplate, setSelectedTemplate] = useState(null);
+
+  const [smtps, setSmtps] = useState([]);
+  const [selectedSmtpId, setSelectedSmtpId] = useState("");
 
   const [toEmail, setToEmail] = useState("");
   const [toName, setToName] = useState("");
@@ -25,7 +28,22 @@ const SendEmail = () => {
 
   useEffect(() => {
     loadTemplates();
+    loadSmtps();
   }, []);
+
+  const loadSmtps = async () => {
+    try {
+      const res = await smtpAPI.list();
+      const activeList = (res.data || []).filter((s) => s.is_active);
+      setSmtps(activeList);
+      const defaultSmtp = activeList.find((s) => s.is_default) || activeList[0];
+      if (defaultSmtp) {
+        setSelectedSmtpId(defaultSmtp.id);
+      }
+    } catch (err) {
+      console.error("Failed to fetch SMTP gateways:", err);
+    }
+  };
 
   const loadTemplates = async () => {
     try {
@@ -76,6 +94,7 @@ const SendEmail = () => {
           to_name: toName.trim() || undefined,
           cc: ccEmail.trim() || undefined,
           bcc: bccEmail.trim() || undefined,
+          smtp_config_id: selectedSmtpId || undefined,
           variables,
         });
       } else {
@@ -84,6 +103,7 @@ const SendEmail = () => {
           to_name: toName.trim() || undefined,
           cc: ccEmail.trim() || undefined,
           bcc: bccEmail.trim() || undefined,
+          smtp_config_id: selectedSmtpId || undefined,
           subject: subject.trim() || "Test Email",
           html_body: rawHtml,
         });
@@ -134,6 +154,31 @@ const SendEmail = () => {
       {/* Form Card */}
       <form onSubmit={handleSend} className="bg-white border border-[#EAECEF] p-6 rounded-xl space-y-6">
         <div className="space-y-4">
+          {/* SMTP Gateway Selector */}
+          <div>
+            <label className="flex items-center gap-1.5 text-xs font-semibold text-gray-700 uppercase tracking-wider mb-2">
+              <Server className="w-3.5 h-3.5 text-gray-500" />
+              <span>SMTP Gateway</span>
+            </label>
+            {smtps.length > 0 ? (
+              <select
+                value={selectedSmtpId}
+                onChange={(e) => setSelectedSmtpId(e.target.value)}
+                className="w-full px-4 py-2.5 bg-white border border-[#EAECEF] rounded-xl text-xs text-gray-900 focus:ring-2 focus:ring-blue-500 focus:outline-none font-medium"
+              >
+                {smtps.map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {s.name} — {s.from_name} &lt;{s.from_email}&gt;{s.is_default ? " (Default)" : ""}
+                  </option>
+                ))}
+              </select>
+            ) : (
+              <div className="px-4 py-2.5 bg-amber-50 border border-amber-200 rounded-xl text-xs text-amber-800">
+                No active SMTP gateways configured. Add or activate one in Settings.
+              </div>
+            )}
+          </div>
+
           <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
             <div>
               <div className="flex items-center justify-between mb-2">
