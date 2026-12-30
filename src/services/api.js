@@ -82,6 +82,11 @@ export const sendAPI = {
   sendTemplated: (data) => api.post('/send', data),
   sendRaw: (data) => api.post('/send/raw', data),
   sendBulk: (data) => api.post('/send/bulk', data),
+  sendBulkRaw: (data) => api.post('/send/bulk/raw', data),
+  sendBulkUpload: (formData) =>
+    api.post('/send/bulk/upload', formData, {
+      headers: { 'Content-Type': 'multipart/form-data' },
+    }),
 };
 
 export const otpAPI = {
