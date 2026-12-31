@@ -1,10 +1,11 @@
-import React, { useMemo, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   AlertCircle,
   CheckCircle2,
   ClipboardPaste,
   Download,
   FileSpreadsheet,
+  Loader2,
   Send,
   Trash2,
   Upload,
@@ -174,9 +175,17 @@ const BulkEmailPanel = ({
   const [isDragging, setIsDragging] = useState(false);
 
   const [sending, setSending] = useState(false);
+  const [progress, setProgress] = useState(null);
   const [error, setError] = useState("");
   const [bulkResult, setBulkResult] = useState(null);
   const fileInputRef = useRef(null);
+  const streamControllerRef = useRef(null);
+
+  useEffect(() => {
+    return () => {
+      streamControllerRef.current?.abort();
+    };
+  }, []);
 
   const activeVariables = useMemo(() => {
     if (contentType === "template") {
@@ -357,6 +366,10 @@ const BulkEmailPanel = ({
     if (fileInputRef.current) fileInputRef.current.value = "";
   };
 
+  const handleStopSending = () => {
+    streamControllerRef.current?.abort();
+  };
+
   const handleSendBulk = async () => {
     setError("");
     setBulkResult(null);
@@ -379,37 +392,120 @@ const BulkEmailPanel = ({
       variables: vars,
     }));
 
+    streamControllerRef.current?.abort();
+    const controller = new AbortController();
+    streamControllerRef.current = controller;
+
+    const collectedResults = [];
+    let completed = false;
+    let streamCounts = { total: payloadRecipients.length, sent_count: 0, failed_count: 0 };
+
     setSending(true);
-    try {
-      let res;
-      if (contentType === "template") {
-        res = await sendAPI.sendBulk({
-          template_slug: selectedSlug,
-          smtp_config_id: selectedSmtpId || undefined,
-          recipients: payloadRecipients,
-          metadata: { source: sourceName || "dashboard-bulk-upload" },
+    setProgress({
+      total: payloadRecipients.length,
+      processed: 0,
+      sent_count: 0,
+      failed_count: 0,
+      lastResult: null,
+    });
+
+    const onEvent = (event) => {
+      if (event.type === "start") {
+        streamCounts = { total: event.total, sent_count: 0, failed_count: 0 };
+        setProgress({
+          total: event.total,
+          processed: 0,
+          sent_count: 0,
+          failed_count: 0,
+          lastResult: null,
         });
-      } else {
-        res = await sendAPI.sendBulkRaw({
-          subject: subject.trim(),
-          html_body: rawHtml,
-          smtp_config_id: selectedSmtpId || undefined,
-          recipients: payloadRecipients,
-          metadata: { source: sourceName || "dashboard-bulk-upload" },
+      } else if (event.type === "progress") {
+        if (event.result) {
+          collectedResults.push(event.result);
+        }
+        streamCounts = {
+          total: event.total,
+          sent_count: event.sent_count,
+          failed_count: event.failed_count,
+        };
+        setProgress({
+          total: event.total,
+          processed: event.processed,
+          sent_count: event.sent_count,
+          failed_count: event.failed_count,
+          lastResult: event.result || null,
+        });
+      } else if (event.type === "complete") {
+        completed = true;
+        setBulkResult({
+          total: event.total,
+          sent_count: event.sent_count,
+          failed_count: event.failed_count,
+          results: collectedResults,
+        });
+      } else if (event.type === "error") {
+        throw new Error(event.detail || "Bulk dispatch failed.");
+      }
+    };
+
+    try {
+      const streamFn =
+        contentType === "template" ? sendAPI.sendBulkStream : sendAPI.sendBulkRawStream;
+      const payload =
+        contentType === "template"
+          ? {
+              template_slug: selectedSlug,
+              smtp_config_id: selectedSmtpId || undefined,
+              recipients: payloadRecipients,
+              metadata: { source: sourceName || "dashboard-bulk-upload" },
+            }
+          : {
+              subject: subject.trim(),
+              html_body: rawHtml,
+              smtp_config_id: selectedSmtpId || undefined,
+              recipients: payloadRecipients,
+              metadata: { source: sourceName || "dashboard-bulk-upload" },
+            };
+
+      await streamFn(payload, { onEvent, signal: controller.signal });
+
+      if (!completed && collectedResults.length > 0) {
+        setBulkResult({
+          total: streamCounts.total,
+          sent_count: streamCounts.sent_count,
+          failed_count: streamCounts.failed_count,
+          results: collectedResults,
         });
       }
-      setBulkResult(res.data);
     } catch (err) {
-      const detail = err.response?.data?.detail;
-      setError(
-        typeof detail === "string"
-          ? detail
-          : Array.isArray(detail)
-          ? detail.map((d) => d.msg || JSON.stringify(d)).join("; ")
-          : err.message || "Bulk dispatch failed."
-      );
+      if (collectedResults.length > 0) {
+        setBulkResult({
+          total: collectedResults.length,
+          sent_count: streamCounts.sent_count,
+          failed_count: streamCounts.failed_count,
+          results: collectedResults,
+        });
+      }
+      if (err.name === "AbortError") {
+        setError(
+          `Bulk dispatch stopped (${streamCounts.sent_count} sent, ${streamCounts.failed_count} failed).`
+        );
+      } else {
+        const detail = err.response?.data?.detail;
+        setError(
+          typeof detail === "string"
+            ? detail
+            : Array.isArray(detail)
+            ? detail.map((d) => d.msg || JSON.stringify(d)).join("; ")
+            : err.message || "Bulk dispatch failed."
+        );
+      }
     } finally {
+      if (streamControllerRef.current === controller) {
+        streamControllerRef.current = null;
+      }
       setSending(false);
+      setProgress(null);
     }
   };
 
@@ -800,6 +896,67 @@ const BulkEmailPanel = ({
         </div>
       )}
 
+      {sending && progress && (
+        <div className="border border-[#EAECEF] rounded-xl p-4 bg-[#FAFAFA] space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2 text-xs font-semibold text-gray-900">
+              <Loader2 className="w-4 h-4 animate-spin text-blue-600" />
+              <span>
+                Sending Emails: {progress.processed} / {progress.total} (
+                {progress.total > 0 ? Math.round((progress.processed / progress.total) * 100) : 0}%)
+              </span>
+            </div>
+            <div className="flex items-center gap-2 text-[11px] font-medium">
+              <span className="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
+                {progress.sent_count} sent
+              </span>
+              {progress.failed_count > 0 && (
+                <span className="px-2 py-0.5 rounded-full bg-rose-50 text-rose-700 border border-rose-200">
+                  {progress.failed_count} failed
+                </span>
+              )}
+              <button
+                type="button"
+                onClick={handleStopSending}
+                className="px-2.5 py-0.5 rounded-md bg-white border border-[#EAECEF] text-rose-600 hover:bg-rose-50"
+              >
+                Stop
+              </button>
+            </div>
+          </div>
+
+          <div className="w-full h-2 bg-gray-200 rounded-full overflow-hidden">
+            <div
+              className="h-full bg-[#141517] transition-all duration-200"
+              style={{
+                width: `${
+                  progress.total > 0
+                    ? Math.min(100, Math.round((progress.processed / progress.total) * 100))
+                    : 0
+                }%`,
+              }}
+            />
+          </div>
+
+          {progress.lastResult && (
+            <div className="text-[11px] text-gray-600 flex items-center justify-between gap-2">
+              <span className="truncate">
+                Last processed: <strong className="text-gray-900">{progress.lastResult.recipient}</strong>
+              </span>
+              <span
+                className={
+                  progress.lastResult.status === "sent"
+                    ? "text-emerald-700 font-semibold shrink-0"
+                    : "text-rose-700 font-semibold shrink-0"
+                }
+              >
+                {progress.lastResult.status}
+              </span>
+            </div>
+          )}
+        </div>
+      )}
+
       {error && (
         <div className="bg-rose-50 border border-rose-200 text-rose-700 px-4 py-3 rounded-xl text-xs font-semibold flex items-center space-x-2">
           <AlertCircle className="w-4 h-4 flex-shrink-0 text-rose-600" />
@@ -868,7 +1025,9 @@ const BulkEmailPanel = ({
         className="w-full bg-[#141517] hover:bg-zinc-800 text-white py-2.5 rounded-lg font-medium text-sm transition-colors flex items-center justify-center gap-2 disabled:opacity-50"
       >
         {sending ? (
-          <span>Dispatching {validRecipients.length} Emails...</span>
+          <span>
+            Dispatching {progress?.processed ?? 0} / {progress?.total ?? validRecipients.length} Emails...
+          </span>
         ) : (
           <>
             <span>

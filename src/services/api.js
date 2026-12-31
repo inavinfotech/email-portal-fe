@@ -78,11 +78,107 @@ export const templatesAPI = {
   duplicate: (id) => api.post(`/templates/${id}/duplicate`),
 };
 
+const extractErrorMessage = (payload, fallback) => {
+  const detail = payload?.detail;
+  if (typeof detail === 'string' && detail) return detail;
+  if (Array.isArray(detail)) {
+    return detail.map((d) => d.msg || JSON.stringify(d)).join('; ');
+  }
+  return fallback;
+};
+
+const parseSseBlock = (block) => {
+  const dataLines = [];
+  for (const line of block.split('\n')) {
+    if (!line || line.startsWith(':')) continue;
+    if (line.startsWith('data:')) {
+      dataLines.push(line.slice(5).trimStart());
+    }
+  }
+  if (dataLines.length === 0) return null;
+  return JSON.parse(dataLines.join('\n'));
+};
+
+const streamPost = async (path, body, { onEvent, signal } = {}) => {
+  const token = localStorage.getItem('portal_token') || localStorage.getItem('adminToken');
+  const headers = {
+    'Content-Type': 'application/json',
+    Accept: 'text/event-stream',
+  };
+  if (token) {
+    headers.Authorization = `Bearer ${token}`;
+  }
+
+  const response = await fetch(`${API_BASE_URL}${path}`, {
+    method: 'POST',
+    headers,
+    body: JSON.stringify(body),
+    signal,
+  });
+
+  if (response.status === 401) {
+    if (!window.location.pathname.includes('/login')) {
+      localStorage.removeItem('adminToken');
+      localStorage.removeItem('portal_token');
+      window.location.href = '/email/login';
+    }
+    throw new Error('Authentication required.');
+  }
+
+  if (!response.ok) {
+    const errPayload = await response.json().catch(() => null);
+    throw new Error(extractErrorMessage(errPayload, `Request failed with status ${response.status}`));
+  }
+
+  if (!response.body) {
+    throw new Error('Streaming response is not supported in this browser.');
+  }
+
+  const reader = response.body.getReader();
+  const decoder = new TextDecoder();
+  let buffer = '';
+
+  const flushBlocks = (flushAll = false) => {
+    const normalized = buffer.replace(/\r\n/g, '\n');
+    const parts = normalized.split('\n\n');
+    buffer = flushAll ? '' : (parts.pop() ?? '');
+
+    for (const part of parts) {
+      if (!part.trim()) continue;
+      const parsed = parseSseBlock(part);
+      if (parsed && onEvent) {
+        onEvent(parsed);
+      }
+    }
+  };
+
+  try {
+    while (true) {
+      const { value, done } = await reader.read();
+      if (done) {
+        buffer += decoder.decode();
+        flushBlocks(true);
+        break;
+      }
+      buffer += decoder.decode(value, { stream: true });
+      flushBlocks(false);
+    }
+  } finally {
+    try {
+      await reader.cancel();
+    } catch {
+      // Stream already closed
+    }
+  }
+};
+
 export const sendAPI = {
   sendTemplated: (data) => api.post('/send', data),
   sendRaw: (data) => api.post('/send/raw', data),
   sendBulk: (data) => api.post('/send/bulk', data),
   sendBulkRaw: (data) => api.post('/send/bulk/raw', data),
+  sendBulkStream: (data, options) => streamPost('/send/bulk/stream', data, options),
+  sendBulkRawStream: (data, options) => streamPost('/send/bulk/raw/stream', data, options),
   sendBulkUpload: (formData) =>
     api.post('/send/bulk/upload', formData, {
       headers: { 'Content-Type': 'multipart/form-data' },
